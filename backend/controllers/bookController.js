@@ -1,16 +1,18 @@
+
 const supabase = require('../config/supabase');
 
-// @desc    Get all books (with optional search / filters)
-// @route   GET /api/books
-// @access  Public
+// Get all books
 const getBooks = async (req, res, next) => {
   try {
     const { search, category, available } = req.query;
 
-    let query = supabase.from('books').select('*').order('created_at', { ascending: false });
+    let query = supabase
+      .from('books')
+      .select('*')
+      .eq('is_deleted', false)
+      .order('created_at', { ascending: false });
 
     if (search) {
-      // Search title, author or isbn (ilike)
       query = query.or(
         `title.ilike.%${search}%,author.ilike.%${search}%,isbn.ilike.%${search}%`
       );
@@ -29,7 +31,10 @@ const getBooks = async (req, res, next) => {
     const { data: books, error } = await query;
 
     if (error) {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
     }
 
     res.status(200).json({
@@ -42,19 +47,21 @@ const getBooks = async (req, res, next) => {
   }
 };
 
-// @desc    Get single book
-// @route   GET /api/books/:id
-// @access  Public
+// Get single book
 const getBook = async (req, res, next) => {
   try {
     const { data: book, error } = await supabase
       .from('books')
       .select('*')
       .eq('id', req.params.id)
+      .eq('is_deleted', false)
       .maybeSingle();
 
     if (error) {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
     }
 
     if (!book) {
@@ -73,9 +80,7 @@ const getBook = async (req, res, next) => {
   }
 };
 
-// @desc    Create a new book
-// @route   POST /api/books
-// @access  Private/Admin
+// Create a new book
 const createBook = async (req, res, next) => {
   try {
     const { title, author, isbn, category, total_copies } = req.body;
@@ -88,6 +93,7 @@ const createBook = async (req, res, next) => {
     }
 
     const copies = Number(total_copies) || 1;
+
     if (copies < 1) {
       return res.status(400).json({
         success: false,
@@ -95,12 +101,12 @@ const createBook = async (req, res, next) => {
       });
     }
 
-    // Check unique ISBN if provided
     if (isbn) {
       const { data: existing } = await supabase
         .from('books')
         .select('id')
         .eq('isbn', isbn.trim())
+        .eq('is_deleted', false)
         .maybeSingle();
 
       if (existing) {
@@ -120,12 +126,16 @@ const createBook = async (req, res, next) => {
         category: category ? category.trim() : null,
         total_copies: copies,
         available_copies: copies,
+        is_deleted: false,
       })
       .select('*')
       .single();
 
     if (error) {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
     }
 
     res.status(201).json({
@@ -138,22 +148,23 @@ const createBook = async (req, res, next) => {
   }
 };
 
-// @desc    Update a book
-// @route   PUT /api/books/:id
-// @access  Private/Admin
+// Update a book
 const updateBook = async (req, res, next) => {
   try {
     const { title, author, isbn, category, total_copies } = req.body;
 
-    // Fetch current book
     const { data: current, error: fetchError } = await supabase
       .from('books')
       .select('*')
       .eq('id', req.params.id)
+      .eq('is_deleted', false)
       .maybeSingle();
 
     if (fetchError) {
-      return res.status(400).json({ success: false, message: fetchError.message });
+      return res.status(400).json({
+        success: false,
+        message: fetchError.message,
+      });
     }
 
     if (!current) {
@@ -163,12 +174,12 @@ const updateBook = async (req, res, next) => {
       });
     }
 
-    // ISBN uniqueness check if changing
     if (isbn && isbn.trim() !== current.isbn) {
       const { data: existing } = await supabase
         .from('books')
         .select('id')
         .eq('isbn', isbn.trim())
+        .eq('is_deleted', false)
         .maybeSingle();
 
       if (existing) {
@@ -180,23 +191,32 @@ const updateBook = async (req, res, next) => {
     }
 
     const updates = {};
+
     if (title !== undefined) updates.title = title.trim();
     if (author !== undefined) updates.author = author.trim();
     if (isbn !== undefined) updates.isbn = isbn ? isbn.trim() : null;
-    if (category !== undefined) updates.category = category ? category.trim() : null;
+    if (category !== undefined) {
+      updates.category = category ? category.trim() : null;
+    }
 
     if (total_copies !== undefined) {
       const newTotal = Number(total_copies);
-      if (newTotal < 1) {
+
+      if (!Number.isInteger(newTotal) || newTotal < 1) {
         return res.status(400).json({
           success: false,
           message: 'Total copies must be at least 1',
         });
       }
+
       const diff = newTotal - current.total_copies;
+
       updates.total_copies = newTotal;
-      updates.available_copies = Math.max(0, current.available_copies + diff);
-      // Cap available at new total
+      updates.available_copies = Math.max(
+        0,
+        current.available_copies + diff
+      );
+
       if (updates.available_copies > newTotal) {
         updates.available_copies = newTotal;
       }
@@ -206,11 +226,15 @@ const updateBook = async (req, res, next) => {
       .from('books')
       .update(updates)
       .eq('id', req.params.id)
+      .eq('is_deleted', false)
       .select('*')
       .single();
 
     if (error) {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
     }
 
     res.status(200).json({
@@ -223,14 +247,16 @@ const updateBook = async (req, res, next) => {
   }
 };
 
-// @desc    Update book availability
-// @route   PATCH /api/books/:id/availability
-// @access  Private/Admin
+// Update book availability
 const updateAvailability = async (req, res, next) => {
   try {
     const { available_copies } = req.body;
 
-    if (available_copies === undefined || Number(available_copies) < 0) {
+    if (
+      available_copies === undefined ||
+      !Number.isInteger(Number(available_copies)) ||
+      Number(available_copies) < 0
+    ) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a valid number of available copies (>= 0)',
@@ -241,10 +267,14 @@ const updateAvailability = async (req, res, next) => {
       .from('books')
       .select('*')
       .eq('id', req.params.id)
+      .eq('is_deleted', false)
       .maybeSingle();
 
     if (fetchError) {
-      return res.status(400).json({ success: false, message: fetchError.message });
+      return res.status(400).json({
+        success: false,
+        message: fetchError.message,
+      });
     }
 
     if (!current) {
@@ -255,6 +285,7 @@ const updateAvailability = async (req, res, next) => {
     }
 
     const avail = Number(available_copies);
+
     if (avail > current.total_copies) {
       return res.status(400).json({
         success: false,
@@ -266,11 +297,15 @@ const updateAvailability = async (req, res, next) => {
       .from('books')
       .update({ available_copies: avail })
       .eq('id', req.params.id)
+      .eq('is_deleted', false)
       .select('*')
       .single();
 
     if (error) {
-      return res.status(400).json({ success: false, message: error.message });
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
     }
 
     res.status(200).json({
@@ -283,20 +318,21 @@ const updateAvailability = async (req, res, next) => {
   }
 };
 
-// @desc    Delete a book
-// @route   DELETE /api/books/:id
-// @access  Private/Admin
+// Soft delete a book
 const deleteBook = async (req, res, next) => {
   try {
-    // Check existence first
     const { data: current, error: fetchError } = await supabase
       .from('books')
       .select('id')
       .eq('id', req.params.id)
+      .eq('is_deleted', false)
       .maybeSingle();
 
     if (fetchError) {
-      return res.status(400).json({ success: false, message: fetchError.message });
+      return res.status(400).json({
+        success: false,
+        message: fetchError.message,
+      });
     }
 
     if (!current) {
@@ -308,21 +344,20 @@ const deleteBook = async (req, res, next) => {
 
     const { error } = await supabase
       .from('books')
-      .delete()
-      .eq('id', req.params.id);
+      .update({ is_deleted: true })
+      .eq('id', req.params.id)
+      .eq('is_deleted', false);
 
     if (error) {
-      // Likely foreign key restriction if active borrowings exist
       return res.status(400).json({
         success: false,
-        message: error.message || 'Cannot delete book (may have active borrowings)',
+        message: error.message,
       });
     }
 
     res.status(200).json({
       success: true,
       message: 'Book deleted successfully',
-      data: {},
     });
   } catch (error) {
     next(error);

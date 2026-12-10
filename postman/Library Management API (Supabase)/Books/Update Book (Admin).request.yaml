@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books/{{bookId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{adminToken}}
+body:
+  type: text
+  content: |-
+    {
+      "title": "Harry Potter and the Philosopher's Stone (Updated)",
+      "total_copies": 6
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Status 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 5000

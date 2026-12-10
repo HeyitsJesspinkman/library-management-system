@@ -1,0 +1,11 @@
+$kind: http-request
+description: "Expected: 200"
+url: "{{baseUrl}}/api/health"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      pm.test('Success true', () => pm.expect(pm.response.json().success).to.be.true);
+    language: text/javascript
+order: 1000

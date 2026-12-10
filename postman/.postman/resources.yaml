@@ -1,0 +1,15 @@
+# Use this workspace to collaborate
+workspace:
+  id: 171ee34e-dc6d-4a11-8452-2655d80ec494
+
+localResources:
+  collections:
+    - ../Library Management API (Supabase)
+  environments:
+    - ../Library Management Local.environment.yaml
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../Library Management API (Supabase): b2c3d4e5-f6a7-8901-bcde-f12345678901

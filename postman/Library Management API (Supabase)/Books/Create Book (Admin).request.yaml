@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/api/books"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{adminToken}}
+body:
+  type: text
+  content: |-
+    {
+      "title": "Harry Potter and the Philosopher's Stone",
+      "author": "J.K. Rowling",
+      "isbn": "9780747532699",
+      "category": "Fantasy",
+      "total_copies": 5
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201', () => pm.response.to.have.status(201));
+      const j = pm.response.json();
+      if (j.data && j.data.id) pm.collectionVariables.set('bookId', j.data.id);
+    language: text/javascript
+order: 2000

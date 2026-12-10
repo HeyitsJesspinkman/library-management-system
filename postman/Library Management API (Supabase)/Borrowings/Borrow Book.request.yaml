@@ -1,0 +1,21 @@
+$kind: http-request
+description: "Note: Create a book first and ensure available_copies > 0. Re-create book after Delete if needed."
+url: "{{baseUrl}}/api/borrowings"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{studentToken}}
+body:
+  type: text
+  content: |-
+    {
+      "bookId": "{{bookId}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201', () => pm.response.to.have.status(201));
+      const j = pm.response.json();
+      if (j.data && j.data.id) pm.collectionVariables.set('borrowingId', j.data.id);
+    language: text/javascript
+order: 1000

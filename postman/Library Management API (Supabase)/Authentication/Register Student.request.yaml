@@ -1,0 +1,24 @@
+$kind: http-request
+description: "Always creates student. Expected: 201"
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "John Student",
+      "email": "john.student@example.com",
+      "password": "student123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201', () => pm.response.to.have.status(201));
+      const j = pm.response.json();
+      pm.test('Role is student', () => pm.expect(j.data.role).to.eql('student'));
+      pm.test('Has token', () => pm.expect(j.data.token).to.exist);
+      if (j.data && j.data.token) pm.collectionVariables.set('studentToken', j.data.token);
+    language: text/javascript
+order: 1000

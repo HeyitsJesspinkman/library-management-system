@@ -1,0 +1,17 @@
+$kind: collection
+description: |-
+  Postman collection for Library Book Management System using Supabase PostgreSQL.
+
+  ## Setup
+  1. Set `baseUrl` (default http://localhost:5000)
+  2. Run Register Student or Login Admin
+  3. Tokens are saved automatically by test scripts
+
+  ## Demo Credentials (after seed-admin)
+  - Admin: admin@library.com / Admin@123456
+variables:
+  baseUrl: http://localhost:5000
+  adminToken: ""
+  studentToken: ""
+  bookId: ""
+  borrowingId: ""

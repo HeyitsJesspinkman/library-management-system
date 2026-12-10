@@ -1,0 +1,12 @@
+name: Library Management Local
+values:
+  - key: baseUrl
+    value: 'http://localhost:5000'
+  - key: adminToken
+    value: ''
+  - key: studentToken
+    value: ''
+  - key: bookId
+    value: ''
+  - key: borrowingId
+    value: ''
